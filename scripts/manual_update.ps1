@@ -45,7 +45,8 @@ git fetch origin 2>$null
 
 # 3. ถามเพื่อ Deploy ขึ้น Server
 Write-Host ""
-$deployChoice = Read-Host "[4/4] ต้องการอัพเดทโค้ดขึ้น Server (192.168.2.202) และรีสตาร์ตเว็บเลยไหม? (Y/N) [ค่าเริ่มต้น: Y]"
+Write-Host "[INFO] Server มีระบบ Auto Pull อัตโนมัติทุก 60 วินาทีอยู่แล้ว" -ForegroundColor Cyan
+$deployChoice = Read-Host "[4/4] ต้องการสั่งให้ Server อัพเดทและรีสตาร์ตทันทีเลยไหม? (Y/N) [ค่าเริ่มต้น: Y]"
 if ([string]::IsNullOrWhiteSpace($deployChoice) -or $deployChoice -match "^[Yy]") {
     $sshScript = Join-Path $PSScriptRoot "ssh_cmd.ps1"
     if (Test-Path $sshScript) {

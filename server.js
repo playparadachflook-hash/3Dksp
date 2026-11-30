@@ -751,4 +751,33 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`🌐 LAN URL:   http://192.168.2.202:${PORT}`);
   console.log(`📂 Path:      ${__dirname}`);
   console.log(`====================================================`);
+
+  // =========================================================================
+  // Auto Pull Watcher (รันอัตโนมัติบน Production Server Linux ทุก 60 วินาที)
+  // เมื่อมีการ Push โค้ดใหม่ขึ้น GitHub ระบบจะดึงโค้ดและรีสตาร์ต PM2 อัตโนมัติ
+  // =========================================================================
+  if (process.platform === 'linux' && process.env.AUTO_PULL !== 'false') {
+    let isAutoPulling = false;
+    console.log('[Auto Pull] Enabled: checking GitHub (origin/main) every 60 seconds...');
+    setInterval(async () => {
+      if (isAutoPulling) return;
+      isAutoPulling = true;
+      try {
+        const localCommit = (await runCommand('git rev-parse HEAD')).trim();
+        const lsOut = await runCommand('git ls-remote origin -h refs/heads/main');
+        const remoteCommit = lsOut ? lsOut.split(/\s+/)[0].trim() : '';
+        if (remoteCommit && localCommit && remoteCommit !== localCommit) {
+          console.log(`[Auto Pull] New commit detected (${localCommit.slice(0, 7)} -> ${remoteCommit.slice(0, 7)}). Updating...`);
+          await runCommand('git fetch origin main');
+          await runCommand('git reset --hard origin/main');
+          console.log('[Auto Pull] Code updated! Restarting server via PM2...');
+          setTimeout(() => process.exit(0), 1000);
+        }
+      } catch (err) {
+        console.warn('[Auto Pull] Check skipped:', err.message);
+      } finally {
+        isAutoPulling = false;
+      }
+    }, 60 * 1000);
+  }
 });
