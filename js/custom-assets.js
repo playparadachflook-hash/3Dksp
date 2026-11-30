@@ -11,8 +11,9 @@
     fan:     { id: 'fan',     icon: '🌀', name: 'พัดลม',                  wallMount: false, defaultSpec: 'พัดลมตั้งพื้น 16-18 นิ้ว' },
     pc:      { id: 'pc',      icon: '🖥️', name: 'คอมพิวเตอร์',            wallMount: false, defaultSpec: 'Core i5 / RAM 16GB / SSD 512GB' },
     printer: { id: 'printer', icon: '🖨️', name: 'เครื่องพิมพ์ / ปริ้นเตอร์', wallMount: false, defaultSpec: 'Laser Printer / All-in-One' },
-    cctv:    { id: 'cctv',    icon: '📹', name: 'กล้องวงจรปิด (CCTV)',    wallMount: true,  defaultSpec: 'IP Camera 4MP PoE Night Vision' },
-    cabinet: { id: 'cabinet', icon: '🗄️', name: 'ตู้ / ชั้นวางของ',        wallMount: false, defaultSpec: 'ตู้เหล็กเก็บเอกสาร 2 บาน' }
+    cctv:         { id: 'cctv',         icon: '📹', name: 'กล้องวงจรปิด (CCTV)',      wallMount: true,  defaultSpec: 'IP Camera 4MP PoE Night Vision' },
+    cabinet:      { id: 'cabinet',      icon: '🗄️', name: 'ตู้ / ชั้นวางของ',          wallMount: false, defaultSpec: 'ตู้เหล็กเก็บเอกสาร 2 บาน' },
+    extinguisher: { id: 'extinguisher', icon: '🧯', name: 'ถังดับเพลิง',              wallMount: false, defaultSpec: 'ถังดับเพลิงเคมีแห้ง / CO2 ขนาด 15 ปอนด์' }
   };
 
   function makeMat(color, isGhost, opts = {}) {
@@ -119,6 +120,23 @@
       M.box(g, 0.42, 1.24, 0.02, doorMat, 0.22, 0.675, 0.215);
       M.box(g, 0.02, 0.16, 0.02, handleMat, -0.05, 0.70, 0.23);
       M.box(g, 0.02, 0.16, 0.02, handleMat, 0.05, 0.70, 0.23);
+
+    } else if (assetType === 'extinguisher') {
+      // ถังดับเพลิงสีแดงสด (ฐานอยู่ที่ y = 0)
+      const redMat = makeMat(0xdc2626, isGhost, { roughness: 0.3, metalness: 0.2 });
+      const blackMat = makeMat(0x1e293b, isGhost, { roughness: 0.5 });
+      const silverMat = makeMat(0xcbd5e1, isGhost, { metalness: 0.7, roughness: 0.25 });
+      const labelMat = makeMat(0xfef08a, isGhost, { roughness: 0.4 });
+
+      M.cyl(g, 0.11, 0.11, 0.52, redMat, 0, 0.26, 0, 18);        // ตัวถังทรงกระบอกสีแดง
+      M.cyl(g, 0.07, 0.11, 0.06, redMat, 0, 0.55, 0, 18);        // ไหล่ถังโค้ง
+      M.cyl(g, 0.113, 0.113, 0.12, labelMat, 0, 0.30, 0, 18);    // แถบฉลากสีเหลืองรอบถัง
+      M.cyl(g, 0.025, 0.025, 0.08, silverMat, 0, 0.61, 0, 10);   // คอวาล์ว
+      M.box(g, 0.14, 0.025, 0.03, blackMat, -0.02, 0.66, 0);     // คันบีบฉีด
+      M.box(g, 0.04, 0.04, 0.02, makeMat(0xffffff, isGhost), 0, 0.62, 0.035); // เกจวัดความดัน
+      // สายฉีดสีดำด้านข้าง
+      M.box(g, 0.025, 0.38, 0.025, blackMat, 0.125, 0.38, 0);
+      M.cyl(g, 0.02, 0.03, 0.09, blackMat, 0.125, 0.18, 0, 10);  // หัวฉีด
     }
 
     return g;
