@@ -6,7 +6,7 @@
   <title>แผนผัง 3D Isometric - โรงพยาบาลโคกศรีสุพรรณ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261124_int_toggle">
+  <link rel="stylesheet" href="css/style.css?v=20261130_custom_assets">
   <!-- Modular Building Stylesheets (เชื่อมต่อไฟล์ CSS แยกตามแต่ละอาคาร) -->
   <link rel="stylesheet" href="css/buildings/opd.css?v=20261026o">
   <link rel="stylesheet" href="css/buildings/server.css?v=20261026o">
@@ -48,6 +48,7 @@
     <button id="btn-rot-right" title="หมุนขวา 45°">45° ⟳</button>
     <button id="btn-auto">หมุนอัตโนมัติ</button>
     <button id="btn-pins" class="active">แสดงหมุด</button>
+    <button id="btn-ext-place-asset" title="คลิกจุดไหนก็ได้เพื่อเพิ่มโมเดล 3D (แอร์, พัดลม, คอมพิวเตอร์ ฯลฯ)">➕ วางอุปกรณ์ 3D</button>
     <button id="btn-server" title="ระบบตรวจสอบสถานะเครื่องแม่ข่ายและคอนโทรลเลอร์ (Server & Controller Dashboard)">🖥️ ห้อง Server</button>
     <button id="btn-pc-status" title="ตรวจสอบสถานะการเชื่อมต่อ LAN และการเปิด/ปิดคอมพิวเตอร์ทั้งโรงพยาบาล">🔌 สถานะ LAN/คอม</button>
     <button id="btn-deadlock-alert" class="deadlock-alert-btn hidden" title="ตรวจพบเครื่องลูกข่ายติด Database Deadlock ใน HOSxP">⚠️ Deadlock (<span id="deadlock-count">0</span>)</button>
@@ -102,6 +103,7 @@
     </div>
     <div id="int-floor-selector" class="floor-selector hidden"></div>
     <button id="btn-toggle-int-labels" class="int-label-toggle active" title="เปิด/ปิด ป้ายชื่อและไอคอนภายในอาคาร">🏷️ ซ่อนป้าย/ไอคอน</button>
+    <button id="btn-int-place-asset" class="int-label-toggle" title="คลิกจุดไหนก็ได้เพื่อวางแอร์ พัดลม คอมพิวเตอร์ ฯลฯ">➕ วางอุปกรณ์ 3D</button>
   </div>
   <div class="panel interior-items hidden" id="interior-items">
     <h3>สิ่งที่อยู่ภายใน</h3>
@@ -411,6 +413,77 @@
     </div>
   </div>
 
+  <!-- ===== Custom 3D Asset Placement Palette ===== -->
+  <div id="asset-palette" class="panel asset-palette hidden">
+    <div class="asset-palette-header">
+      <span>🎯 โหมดคลิกวางอุปกรณ์ 3D (ชี้บนพื้น โต๊ะ หรือผนัง แล้วคลิกเพื่อวาง)</span>
+      <div class="asset-palette-actions">
+        <button id="btn-asset-rotate" class="asset-tool-btn" title="หมุนทิศทาง 90° (คีย์ R)">🔄 หมุน 90° (R)</button>
+        <button id="btn-asset-cancel" class="asset-tool-btn danger">✕ ปิดโหมดวาง</button>
+      </div>
+    </div>
+    <div class="asset-palette-items" id="asset-palette-items">
+      <button class="asset-type-btn active" data-type="aircon">❄️ แอร์</button>
+      <button class="asset-type-btn" data-type="fan">🌀 พัดลม</button>
+      <button class="asset-type-btn" data-type="pc">🖥️ คอมพิวเตอร์</button>
+      <button class="asset-type-btn" data-type="printer">🖨️ เครื่องพิมพ์</button>
+      <button class="asset-type-btn" data-type="cctv">📹 กล้อง CCTV</button>
+      <button class="asset-type-btn" data-type="cabinet">🗄️ ตู้เอกสาร</button>
+    </div>
+  </div>
+
+  <!-- ===== Custom 3D Asset Form / Detail Modal (6 Fields) ===== -->
+  <div id="custom-asset-modal" class="modal-backdrop hidden">
+    <div class="modal-card custom-asset-card">
+      <div class="modal-head">
+        <span id="ca-modal-icon" class="modal-pc-icon">❄️</span>
+        <div style="flex:1;">
+          <h3 id="ca-modal-title">ข้อมูลอุปกรณ์ 3D</h3>
+          <p id="ca-modal-sub" style="margin:0; font-size:12px; color:#64748b;">กรอกรายละเอียดครุภัณฑ์เพื่อบันทึกบนแผนผัง</p>
+        </div>
+        <button id="ca-modal-close" class="icon-btn">✕</button>
+      </div>
+
+      <form id="ca-form" class="ca-form">
+        <div class="ca-field">
+          <label for="ca-location">1. สถานที่วาง *</label>
+          <input id="ca-location" type="text" required placeholder="เช่น ห้องตรวจ 1 (OPD), ห้องบัตร, โถง ER">
+        </div>
+        <div class="ca-field-row">
+          <div class="ca-field">
+            <label for="ca-code">2. รหัสครุภัณฑ์ *</label>
+            <input id="ca-code" type="text" required placeholder="เช่น 7440-001-0015">
+          </div>
+          <div class="ca-field">
+            <label for="ca-brand">3. ชื่อรุ่น / ยี่ห้อ *</label>
+            <input id="ca-brand" type="text" required placeholder="เช่น Mitsubishi MSY-KP13VF">
+          </div>
+        </div>
+        <div class="ca-field">
+          <label for="ca-spec">4. สเปค</label>
+          <textarea id="ca-spec" rows="2" placeholder="เช่น 12,000 BTU Inverter / Core i5 RAM 16GB SSD 512GB"></textarea>
+        </div>
+        <div class="ca-field-row">
+          <div class="ca-field">
+            <label for="ca-year">5. ปีที่ซื้อ (พ.ศ.)</label>
+            <input id="ca-year" type="text" placeholder="เช่น 2567">
+          </div>
+          <div class="ca-field">
+            <label for="ca-budget">6. ใช้งบประมาณ</label>
+            <input id="ca-budget" type="text" placeholder="เช่น 18,500 บาท (งบบำรุง)">
+          </div>
+        </div>
+
+        <div class="ca-modal-footer">
+          <button type="button" id="ca-btn-delete" class="ca-btn-danger hidden">🗑️ ลบอุปกรณ์</button>
+          <div style="flex:1;"></div>
+          <button type="button" id="ca-btn-cancel" class="ca-btn-secondary">ยกเลิก</button>
+          <button type="submit" id="ca-btn-save" class="ca-btn-primary">💾 บันทึกและวางโมเดล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Notification for clipboard / status -->
   <div id="toast-notify" class="toast-notify hidden">✓ คัดลอกสำเร็จ</div>
 
@@ -423,6 +496,7 @@
   <!-- App -->
   <script src="js/data.js?v=20261124_pond_road"></script>
   <script src="js/models.js?v=20261102roadunified"></script>
+  <script src="js/custom-assets.js?v=20261130_custom_assets"></script>
   <!-- Modular Interiors -->
   <script src="js/interiors/common.js?v=20261102roadunified"></script>
   <script src="js/interiors/guard.js?v=20261102roadunified"></script>
@@ -445,7 +519,7 @@
   <script src="js/interiors/opd.js?v=20261102roadunified"></script>
   <script src="js/interiors/psych.js?v=20261102roadunified"></script>
   <script src="js/interiors/drivers.js?v=20261102roadunified"></script>
-  <script src="js/app.js?v=20261124_pond_road"></script>
+  <script src="js/app.js?v=20261130_custom_assets"></script>
 </body>
 </html>
 

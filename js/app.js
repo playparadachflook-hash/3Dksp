@@ -958,22 +958,36 @@
   const mouse = new THREE.Vector2();
 
   window.addEventListener('click', (e) => {
-    if (e.target.closest('.panel, .pin-wrap, .int-label, button, input')) return;
+    if (e.target.closest('.panel, .pin-wrap, .int-label, button, input, textarea, select, .modal-backdrop')) return;
 
     mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
     mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(mouse, camera);
+
+    // 0. ถ้าอยู่ในโหมดคลิกวางอุปกรณ์ 3D (Click-to-Place)
+    if (window._kssPlacementHandleClick && window._kssPlacementHandleClick(raycaster)) {
+      return;
+    }
 
     if (state.mode === 'interior') {
       const intClickables = [];
       interiorGroup.traverse(child => {
         if (child.isMesh) intClickables.push(child);
       });
+      if (window._kssCustomAssetGroup) {
+        window._kssCustomAssetGroup.traverse(child => {
+          if (child.isMesh) intClickables.push(child);
+        });
+      }
       const hits = raycaster.intersectObjects(intClickables);
       if (hits.length > 0) {
         let curr = hits[0].object;
-        while (curr && !curr.userData?.pcInfo && !curr.userData?.serverId) {
+        while (curr && !curr.userData?.pcInfo && !curr.userData?.serverId && !curr.userData?.customAsset) {
           curr = curr.parent;
+        }
+        if (curr && curr.userData?.customAsset && window._kssOpenCustomAssetModal) {
+          window._kssOpenCustomAssetModal(curr.userData.customAsset);
+          return;
         }
         if (curr && curr.userData?.serverId) {
           openServerModal(curr.userData.serverId);
@@ -988,6 +1002,19 @@
     }
 
     if (state.mode !== 'exterior') return;
+
+    // เช็คคลิกโดนอุปกรณ์ 3D ที่วางเพิ่มเติมภายนอกอาคาร
+    if (window._kssCustomAssetGroup) {
+      const caHits = raycaster.intersectObjects(window._kssCustomAssetGroup.children, true);
+      if (caHits.length > 0) {
+        let curr = caHits[0].object;
+        while (curr && !curr.userData?.customAsset) curr = curr.parent;
+        if (curr && curr.userData?.customAsset && window._kssOpenCustomAssetModal) {
+          window._kssOpenCustomAssetModal(curr.userData.customAsset);
+          return;
+        }
+      }
+    }
 
     const clickables = [];
     buildingMeshes.forEach(group => {
@@ -3389,6 +3416,8 @@
       }
     }
 
+    if (window._kssRenderCustomAssets) window._kssRenderCustomAssets();
+
     if (!keepCamera) {
       controls.maxDistance = 80;
       controls.minDistance = 3;
@@ -3420,6 +3449,7 @@
     document.getElementById('interior-items').classList.add('hidden');
     const floorSelectorEl = document.getElementById('int-floor-selector');
     if (floorSelectorEl) floorSelectorEl.classList.add('hidden');
+    if (window._kssRenderCustomAssets) window._kssRenderCustomAssets();
 
     controls.maxDistance = 250;
     controls.minDistance = 10;
@@ -3562,6 +3592,14 @@
         child.element.style.display = state.intLabelsVisible ? '' : 'none';
       }
     });
+    if (window._kssCustomAssetGroup) {
+      window._kssCustomAssetGroup.traverse(child => {
+        if (child.isCSS2DObject && child.element && child.element.classList.contains('int-label')) {
+          child.visible = state.intLabelsVisible;
+          child.element.style.display = state.intLabelsVisible ? '' : 'none';
+        }
+      });
+    }
     const btnIntLabels = document.getElementById('btn-toggle-int-labels');
     if (btnIntLabels) {
       btnIntLabels.classList.toggle('active', state.intLabelsVisible);
@@ -3888,6 +3926,348 @@
   // Run MOPH Auth initialization
   checkMophAuth();
   setupMophModal();
+
+  // =========================================================================
+  // Custom 3D Asset Placement & Persistence System (คลิกวาง แอร์/พัดลม/คอมพิวเตอร์ ฯลฯ)
+  // =========================================================================
+  const customAssetGroup = new THREE.Group();
+  scene.add(customAssetGroup);
+  window._kssCustomAssetGroup = customAssetGroup;
+
+  let customAssetsList = [];
+  const placementState = {
+    active: false,
+    type: 'aircon',
+    rotY: 0,
+    ghost: null,
+    lastHit: null,
+    pendingPos: null,
+    editingAsset: null
+  };
+
+  function getActiveBuildingAndFloor() {
+    if (state.mode === 'interior' && state.currentBuilding) {
+      return {
+        buildingId: state.currentBuilding.id,
+        floor: (activeInteriorData && activeInteriorData.currentFloor) ? activeInteriorData.currentFloor : 1
+      };
+    }
+    return { buildingId: 'exterior', floor: 1 };
+  }
+
+  function renderCustomAssets() {
+    // ล้างโมเดลและป้าย Label เดิม
+    customAssetGroup.traverse(child => {
+      if (child.isCSS2DObject && child.element && child.element.parentNode) {
+        child.element.parentNode.removeChild(child.element);
+      }
+    });
+    while (customAssetGroup.children.length > 0) {
+      customAssetGroup.remove(customAssetGroup.children[0]);
+    }
+
+    if (!K.CustomAssets) return;
+    const ctx = getActiveBuildingAndFloor();
+
+    customAssetsList.forEach(asset => {
+      if (asset.buildingId !== ctx.buildingId) return;
+      if (ctx.buildingId !== 'exterior' && Number(asset.floor || 1) !== Number(ctx.floor)) return;
+
+      const mesh = K.CustomAssets.buildMesh(asset.assetType, false);
+      mesh.position.set(asset.x, asset.y, asset.z);
+      mesh.rotation.y = asset.rotY || 0;
+      mesh.userData = { customAsset: asset };
+      customAssetGroup.add(mesh);
+
+      const typeMeta = K.CustomAssets.TYPES[asset.assetType] || { icon: '📦', name: 'อุปกรณ์' };
+      const labelDiv = document.createElement('div');
+      labelDiv.className = 'int-label custom-asset-tag';
+      const titlePart = asset.brandModel || asset.assetCode || typeMeta.name;
+      labelDiv.innerText = `${typeMeta.icon} ${titlePart}`;
+      labelDiv.title = `สถานที่: ${asset.location || '-'} | รหัส: ${asset.assetCode || '-'} (คลิกเพื่อดู/แก้ไข)`;
+      labelDiv.onclick = (ev) => {
+        ev.stopPropagation();
+        openCustomAssetModal(asset);
+      };
+
+      const labelObj = new THREE.CSS2DObject(labelDiv);
+      labelObj.position.set(asset.x, asset.y + (asset.assetType === 'aircon' || asset.assetType === 'cctv' ? 0.35 : 0.95), asset.z);
+      if (state.mode === 'interior') {
+        labelObj.visible = state.intLabelsVisible;
+        if (!state.intLabelsVisible) labelDiv.style.display = 'none';
+      } else {
+        labelObj.visible = state.pinsVisible;
+        if (!state.pinsVisible) labelDiv.style.display = 'none';
+      }
+      customAssetGroup.add(labelObj);
+    });
+  }
+  window._kssRenderCustomAssets = renderCustomAssets;
+
+  async function fetchCustomAssets() {
+    try {
+      const res = await fetch('/api/custom-assets');
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && Array.isArray(json.assets)) {
+          customAssetsList = json.assets;
+          renderCustomAssets();
+        }
+      }
+    } catch (err) {
+      console.warn('[Custom Assets] Fetch warning:', err.message);
+    }
+  }
+
+  function updateGhostMesh() {
+    if (placementState.ghost) {
+      scene.remove(placementState.ghost);
+      placementState.ghost = null;
+    }
+    if (placementState.active && K.CustomAssets) {
+      placementState.ghost = K.CustomAssets.buildMesh(placementState.type, true);
+      placementState.ghost.visible = false;
+      scene.add(placementState.ghost);
+    }
+  }
+
+  function setPlacementMode(active) {
+    placementState.active = active;
+    placementState.lastHit = null;
+    const palette = document.getElementById('asset-palette');
+    const btnExt = document.getElementById('btn-ext-place-asset');
+    const btnInt = document.getElementById('btn-int-place-asset');
+    if (palette) palette.classList.toggle('hidden', !active);
+    if (btnExt) btnExt.classList.toggle('active', active);
+    if (btnInt) btnInt.classList.toggle('active', active);
+    document.body.style.cursor = active ? 'crosshair' : '';
+    updateGhostMesh();
+  }
+
+  function raycastPlacementTarget(rc) {
+    const targets = [];
+    const root = state.mode === 'interior' ? interiorGroup : exteriorGroup;
+    root.traverse(child => {
+      if (child.isMesh && child.visible) targets.push(child);
+    });
+    const hits = rc.intersectObjects(targets, false);
+    if (!hits.length) return null;
+
+    const hit = hits[0];
+    const p = hit.point;
+    let rotY = placementState.rotY;
+    let posY = p.y;
+
+    const typeMeta = K.CustomAssets.TYPES[placementState.type];
+    if (hit.face && typeMeta && typeMeta.wallMount) {
+      const normalMatrix = new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld);
+      const worldNormal = hit.face.normal.clone().applyMatrix3(normalMatrix).normalize();
+      if (Math.abs(worldNormal.y) < 0.45) {
+        // ยึดติดผนัง: หันด้านหน้าออกจากผนังอัตโนมัติ
+        rotY = Math.atan2(worldNormal.x, worldNormal.z);
+        return { x: p.x + worldNormal.x * 0.03, y: Math.max(p.y, 1.35), z: p.z + worldNormal.z * 0.03, rotY };
+      }
+      // ถ้าชี้บนพื้น ให้ยกระดับแอร์/กล้องขึ้นเล็กน้อย
+      posY = Math.max(p.y, 1.35);
+    }
+    return { x: p.x, y: posY, z: p.z, rotY };
+  }
+
+  window.addEventListener('mousemove', (e) => {
+    if (!placementState.active || !placementState.ghost) return;
+    const modal = document.getElementById('custom-asset-modal');
+    if (modal && !modal.classList.contains('hidden')) return;
+    if (e.target.closest('.panel, button')) {
+      placementState.ghost.visible = false;
+      return;
+    }
+
+    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+
+    const hitInfo = raycastPlacementTarget(raycaster);
+    if (hitInfo) {
+      placementState.lastHit = hitInfo;
+      placementState.ghost.position.set(hitInfo.x, hitInfo.y, hitInfo.z);
+      placementState.ghost.rotation.y = hitInfo.rotY;
+      placementState.ghost.visible = true;
+    } else {
+      placementState.lastHit = null;
+      placementState.ghost.visible = false;
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!placementState.active) return;
+    const modal = document.getElementById('custom-asset-modal');
+    if (modal && !modal.classList.contains('hidden')) return;
+
+    if (e.key === 'r' || e.key === 'R' || e.key === 'พ') {
+      placementState.rotY = (placementState.rotY + Math.PI / 2) % (Math.PI * 2);
+      if (placementState.ghost && placementState.lastHit) {
+        placementState.ghost.rotation.y = placementState.rotY;
+      }
+    } else if (e.key === 'Escape') {
+      setPlacementMode(false);
+    }
+  });
+
+  function openCustomAssetModal(existingAsset, pendingPos = null) {
+    const modal = document.getElementById('custom-asset-modal');
+    if (!modal) return;
+    placementState.editingAsset = existingAsset || null;
+    placementState.pendingPos = pendingPos || null;
+
+    const aType = existingAsset ? existingAsset.assetType : placementState.type;
+    const meta = (K.CustomAssets && K.CustomAssets.TYPES[aType]) || { icon: '📦', name: 'อุปกรณ์ 3D', defaultSpec: '' };
+    document.getElementById('ca-modal-icon').innerText = meta.icon;
+    document.getElementById('ca-modal-title').innerText = existingAsset ? `ข้อมูล/แก้ไข: ${meta.name}` : `เพิ่มอุปกรณ์ใหม่: ${meta.name}`;
+    document.getElementById('ca-modal-sub').innerText = existingAsset
+      ? `พิกัด: (${existingAsset.x.toFixed(1)}, ${existingAsset.y.toFixed(1)}, ${existingAsset.z.toFixed(1)}) • อาคาร: ${existingAsset.buildingId}`
+      : 'กรอกรายละเอียดครุภัณฑ์ทั้ง 6 รายการเพื่อบันทึกถาวร';
+
+    const ctx = getActiveBuildingAndFloor();
+    const defaultLoc = state.mode === 'interior' && state.currentBuilding
+      ? `${state.currentBuilding.name} (ชั้น ${ctx.floor})`
+      : 'ภายนอกอาคาร (แผนผังรวม)';
+
+    document.getElementById('ca-location').value = existingAsset ? (existingAsset.location || '') : defaultLoc;
+    document.getElementById('ca-code').value = existingAsset ? (existingAsset.assetCode || '') : '';
+    document.getElementById('ca-brand').value = existingAsset ? (existingAsset.brandModel || '') : '';
+    document.getElementById('ca-spec').value = existingAsset ? (existingAsset.spec || '') : (meta.defaultSpec || '');
+    document.getElementById('ca-year').value = existingAsset ? (existingAsset.purchaseYear || '') : '2568';
+    document.getElementById('ca-budget').value = existingAsset ? (existingAsset.budget || '') : '';
+
+    const delBtn = document.getElementById('ca-btn-delete');
+    if (delBtn) delBtn.classList.toggle('hidden', !existingAsset);
+    document.getElementById('ca-btn-save').innerText = existingAsset ? '💾 บันทึกการแก้ไข' : '💾 บันทึกและวางโมเดล';
+
+    modal.classList.remove('hidden');
+  }
+  window._kssOpenCustomAssetModal = openCustomAssetModal;
+
+  function closeCustomAssetModal() {
+    const modal = document.getElementById('custom-asset-modal');
+    if (modal) modal.classList.add('hidden');
+    placementState.editingAsset = null;
+    placementState.pendingPos = null;
+  }
+
+  window._kssPlacementHandleClick = (rc) => {
+    if (!placementState.active) return false;
+    const hitInfo = raycastPlacementTarget(rc);
+    if (!hitInfo) return true;
+    openCustomAssetModal(null, hitInfo);
+    return true;
+  };
+
+  // ผูกปุ่ม UI ของระบบวางอุปกรณ์ 3D
+  const btnExtPlace = document.getElementById('btn-ext-place-asset');
+  const btnIntPlace = document.getElementById('btn-int-place-asset');
+  if (btnExtPlace) btnExtPlace.onclick = () => setPlacementMode(!placementState.active);
+  if (btnIntPlace) btnIntPlace.onclick = () => setPlacementMode(!placementState.active);
+
+  const btnAssetCancel = document.getElementById('btn-asset-cancel');
+  if (btnAssetCancel) btnAssetCancel.onclick = () => setPlacementMode(false);
+
+  const btnAssetRotate = document.getElementById('btn-asset-rotate');
+  if (btnAssetRotate) {
+    btnAssetRotate.onclick = () => {
+      placementState.rotY = (placementState.rotY + Math.PI / 2) % (Math.PI * 2);
+      if (placementState.ghost) placementState.ghost.rotation.y = placementState.rotY;
+    };
+  }
+
+  document.querySelectorAll('#asset-palette-items .asset-type-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#asset-palette-items .asset-type-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      placementState.type = btn.dataset.type || 'aircon';
+      updateGhostMesh();
+    };
+  });
+
+  const caClose = document.getElementById('ca-modal-close');
+  const caCancel = document.getElementById('ca-btn-cancel');
+  if (caClose) caClose.onclick = closeCustomAssetModal;
+  if (caCancel) caCancel.onclick = closeCustomAssetModal;
+
+  const caForm = document.getElementById('ca-form');
+  if (caForm) {
+    caForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const body = {
+        location: document.getElementById('ca-location').value.trim(),
+        assetCode: document.getElementById('ca-code').value.trim(),
+        brandModel: document.getElementById('ca-brand').value.trim(),
+        spec: document.getElementById('ca-spec').value.trim(),
+        purchaseYear: document.getElementById('ca-year').value.trim(),
+        budget: document.getElementById('ca-budget').value.trim()
+      };
+
+      try {
+        if (placementState.editingAsset) {
+          const res = await fetch(`/api/custom-assets/${placementState.editingAsset.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const data = await res.json();
+          if (data.success && data.asset) {
+            const idx = customAssetsList.findIndex(x => x.id === data.asset.id);
+            if (idx !== -1) customAssetsList[idx] = data.asset;
+          }
+        } else if (placementState.pendingPos) {
+          const ctx = getActiveBuildingAndFloor();
+          const res = await fetch('/api/custom-assets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...body,
+              buildingId: ctx.buildingId,
+              floor: ctx.floor,
+              assetType: placementState.type,
+              x: placementState.pendingPos.x,
+              y: placementState.pendingPos.y,
+              z: placementState.pendingPos.z,
+              rotY: placementState.pendingPos.rotY
+            })
+          });
+          const data = await res.json();
+          if (data.success && data.asset) {
+            customAssetsList.push(data.asset);
+          }
+        }
+        renderCustomAssets();
+        closeCustomAssetModal();
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการบันทึกข้อมูล: ' + err.message);
+      }
+    };
+  }
+
+  const caDelete = document.getElementById('ca-btn-delete');
+  if (caDelete) {
+    caDelete.onclick = async () => {
+      if (!placementState.editingAsset) return;
+      if (!confirm('ยืนยันลบอุปกรณ์ 3D ชิ้นนี้ออกจากแผนผังหรือไม่?')) return;
+      try {
+        const res = await fetch(`/api/custom-assets/${placementState.editingAsset.id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) {
+          customAssetsList = customAssetsList.filter(x => x.id !== placementState.editingAsset.id);
+          renderCustomAssets();
+          closeCustomAssetModal();
+        }
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการลบข้อมูล: ' + err.message);
+      }
+    };
+  }
+
+  // โหลดอุปกรณ์ 3D ที่บันทึกไว้จากเซิร์ฟเวอร์ตอนเปิดหน้าเว็บ
+  fetchCustomAssets();
 
   // Hide Loading Screen
   const loading = document.getElementById('loading');

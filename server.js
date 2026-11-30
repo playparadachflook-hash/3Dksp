@@ -577,6 +577,123 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // =========================================================================
+  // API: Custom Placed 3D Assets (อุปกรณ์ที่ผู้ใช้คลิกวางเพิ่มเติมบนแผนผัง 3D)
+  // =========================================================================
+  const CUSTOM_ASSETS_FILE = path.join(__dirname, 'custom_assets.json');
+  function loadCustomAssets() {
+    try {
+      if (fs.existsSync(CUSTOM_ASSETS_FILE)) {
+        const data = JSON.parse(fs.readFileSync(CUSTOM_ASSETS_FILE, 'utf8'));
+        return Array.isArray(data) ? data : [];
+      }
+    } catch (e) { console.error('[Custom Assets] Load error:', e.message); }
+    return [];
+  }
+  function saveCustomAssets(list) {
+    try {
+      fs.writeFileSync(CUSTOM_ASSETS_FILE, JSON.stringify(list, null, 2), 'utf8');
+    } catch (e) { console.error('[Custom Assets] Save error:', e.message); }
+  }
+  function readJsonBody(request) {
+    return new Promise((resolve, reject) => {
+      let body = '';
+      request.on('data', chunk => {
+        body += chunk;
+        if (body.length > 1e6) reject(new Error('Payload too large'));
+      });
+      request.on('end', () => {
+        try { resolve(body ? JSON.parse(body) : {}); }
+        catch (err) { reject(err); }
+      });
+      request.on('error', reject);
+    });
+  }
+
+  // GET /api/custom-assets
+  if (pathname === '/api/custom-assets' && req.method === 'GET') {
+    let list = loadCustomAssets();
+    const bId = parsedUrl.searchParams.get('buildingId');
+    const fl = parsedUrl.searchParams.get('floor');
+    if (bId) list = list.filter(a => a.buildingId === bId);
+    if (fl !== null && fl !== '') list = list.filter(a => String(a.floor) === String(fl));
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ success: true, assets: list }));
+    return;
+  }
+
+  // POST /api/custom-assets
+  if (pathname === '/api/custom-assets' && req.method === 'POST') {
+    try {
+      const payload = await readJsonBody(req);
+      const list = loadCustomAssets();
+      const cookies = parseCookies(req);
+      const user = (cookies.moph_session && sessions[cookies.moph_session]) ? sessions[cookies.moph_session].name : 'ผู้ใช้งาน';
+      const newAsset = {
+        id: 'asset_' + Date.now() + '_' + crypto.randomBytes(3).toString('hex'),
+        buildingId: String(payload.buildingId || 'exterior'),
+        floor: payload.floor != null ? Number(payload.floor) : 1,
+        assetType: String(payload.assetType || 'pc'),
+        x: Number(payload.x || 0),
+        y: Number(payload.y || 0),
+        z: Number(payload.z || 0),
+        rotY: Number(payload.rotY || 0),
+        location: String(payload.location || ''),
+        assetCode: String(payload.assetCode || ''),
+        brandModel: String(payload.brandModel || ''),
+        spec: String(payload.spec || ''),
+        purchaseYear: String(payload.purchaseYear || ''),
+        budget: String(payload.budget || ''),
+        createdBy: user,
+        createdAt: new Date().toISOString()
+      };
+      list.push(newAsset);
+      saveCustomAssets(list);
+      res.writeHead(201, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: true, asset: newAsset }));
+    } catch (err) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, error: err.message }));
+    }
+    return;
+  }
+
+  // PUT / DELETE /api/custom-assets/:id
+  if (pathname.startsWith('/api/custom-assets/')) {
+    const assetId = pathname.replace('/api/custom-assets/', '').trim();
+    const list = loadCustomAssets();
+    const idx = list.findIndex(a => a.id === assetId);
+    if (idx === -1) {
+      res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, error: 'Not found' }));
+      return;
+    }
+    if (req.method === 'PUT') {
+      try {
+        const payload = await readJsonBody(req);
+        const fields = ['location', 'assetCode', 'brandModel', 'spec', 'purchaseYear', 'budget', 'x', 'y', 'z', 'rotY'];
+        fields.forEach(f => {
+          if (payload[f] !== undefined) list[idx][f] = ['x', 'y', 'z', 'rotY'].includes(f) ? Number(payload[f]) : String(payload[f]);
+        });
+        list[idx].updatedAt = new Date().toISOString();
+        saveCustomAssets(list);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ success: true, asset: list[idx] }));
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ success: false, error: err.message }));
+      }
+      return;
+    }
+    if (req.method === 'DELETE') {
+      const removed = list.splice(idx, 1)[0];
+      saveCustomAssets(list);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: true, removed }));
+      return;
+    }
+  }
+
   // Serve Static Files
   let safePath = path.normalize(pathname).replace(/^(\.\.[\/\\])+/, '');
   if (safePath === '/' || safePath === '\\') {
