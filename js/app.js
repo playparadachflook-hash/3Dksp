@@ -4040,6 +4040,7 @@
     if (palette) palette.classList.toggle('hidden', !active);
     if (btnExt) btnExt.classList.toggle('active', active);
     if (btnInt) btnInt.classList.toggle('active', active);
+    document.body.classList.toggle('placement-active', active);
     document.body.style.cursor = active ? 'crosshair' : '';
     updateGhostMesh();
   }
@@ -4048,7 +4049,9 @@
     const targets = [];
     const root = state.mode === 'interior' ? interiorGroup : exteriorGroup;
     root.traverse(child => {
-      if (child.isMesh && child.visible) targets.push(child);
+      if (!child.isMesh || !child.visible) return;
+      if (child.material && child.material.transparent && child.material.opacity < 0.25) return;
+      targets.push(child);
     });
     const hits = rc.intersectObjects(targets, false);
     if (!hits.length) return null;
