@@ -10,12 +10,12 @@
   // --- STATE FOR OPD INTERIOR ---
   const opdState = {
     examRooms: [
-      { id: 'opd-exam-1', name: 'ห้องตรวจ 1 (CASKCAP)', occupied: false, doc: 'พญ.ณัชชา' },
-      { id: 'opd-exam-2', name: 'ห้องตรวจ 2', occupied: true,  doc: 'พญ.ศิรินทิพย์' },
-      { id: 'opd-exam-3', name: 'ห้องตรวจ 3 (DOCTOR-OPD3)', occupied: false, doc: 'นพ.อดิเทพ' },
-      { id: 'opd-exam-4', name: 'ห้องตรวจ 4 (DOCTOR4)', occupied: true,  doc: 'นพ.ธนากร' },
-      { id: 'opd-exam-5', name: 'ห้องตรวจ 5 (DOCTOR5)', occupied: false, doc: 'นพ.วรวิต' },
-      { id: 'opd-exam-6', name: 'ห้องตรวจ 6', occupied: false, doc: 'พญ.ณัฐธิดา' }
+      { id: 'opd-exam-1', name: 'ห้องตรวจ 1 (CASKCAP)', occupied: false, doc: 'แพทย์หญิงณัฐปภัสร์ นวัตชัยศิริกุล' },
+      { id: 'opd-exam-2', name: 'ห้องตรวจ 2', occupied: true,  doc: 'นายแพทย์พรพจน์ ย่านสากล' },
+      { id: 'opd-exam-3', name: 'ห้องตรวจ 3 (DOCTOR-OPD3)', occupied: false, doc: 'นายแพทย์ศิวกร พรศิลปกุล' },
+      { id: 'opd-exam-4', name: 'ห้องตรวจ 4 (DOCTOR4)', occupied: true,  doc: 'นายแพทย์บดินทร์ เสนีวงศ์ ณ อยุธยา' },
+      { id: 'opd-exam-5', name: 'ห้องตรวจ 5 (DOCTOR5)', occupied: false, doc: 'นายแพทย์ภาษิต พิพิธวณิชธรรม' },
+      { id: 'opd-exam-6', name: 'ห้องตรวจ 6', occupied: false, doc: 'นายแพทย์นฤนาท ตันวาณิชกุล' }
     ],
     ekgOccupied: false,
     screeningActive: true,
