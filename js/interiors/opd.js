@@ -594,28 +594,28 @@
     // Populate Exam Rooms 1 to 6
     // USER MANDATE: "ห้องตรวจ 1-6 มีคอมพิวเตอร์ 1 เครื่องชิดกำแพงขวา"
     const examRoomDefs = [
-      { num: 6, xL: -24.0, xR: -20.1, doc: 'พญ.ณัฐธิดา', specCode: 'PC-EXAM-06', ip: '66' },
+      { num: 6, xL: -24.0, xR: -20.1, doc: 'นายแพทย์นฤนาท ตันวาณิชกุล', specCode: 'PC-EXAM-06', ip: '66' },
       { 
-        num: 5, xL: -20.1, xR: -16.2, doc: 'นพ.วรวิต สิทธิวิทยานิชย์', specCode: 'PC-EXAM-05', 
+        num: 5, xL: -20.1, xR: -16.2, doc: 'นายแพทย์ภาษิต พิพิธวณิชธรรม', specCode: 'PC-EXAM-05', 
         ip: '10.10.30.39', hostname: 'DOCTOR5', mac: 'D4:5D:64:8B:11:05',
         switchId: 'ksp-sw-opd', switchName: 'Aruba / HPE 2530 24G (KSP-SW-OPD - ตึกผู้ป่วยนอก)',
         switchPort: 'Port 5 (VLAN 30)', wallOutlet: 'OPD-EXAM-05 (ห้องตรวจโรค 5)'
       },
       { 
-        num: 4, xL: -16.2, xR: -12.3, doc: 'นพ.ธนากร วากลาง', specCode: 'PC-EXAM-04', 
+        num: 4, xL: -16.2, xR: -12.3, doc: 'นายแพทย์บดินทร์ เสนีวงศ์ ณ อยุธยา', specCode: 'PC-EXAM-04', 
         ip: '10.10.30.38', hostname: 'DOCTOR4', mac: 'D4:5D:64:8B:11:04',
         switchId: 'ksp-sw-opd', switchName: 'Aruba / HPE 2530 24G (KSP-SW-OPD - ตึกผู้ป่วยนอก)',
         switchPort: 'Port 4 (VLAN 30)', wallOutlet: 'OPD-EXAM-04 (ห้องตรวจโรค 4)'
       },
       { 
-        num: 3, xL: -12.3, xR:  -8.4, doc: 'นพ.อดิเทพ จันทราภรณ์', specCode: 'PC-EXAM-03', 
+        num: 3, xL: -12.3, xR:  -8.4, doc: 'นายแพทย์ศิวกร พรศิลปกุล, specCode: 'PC-EXAM-03', 
         ip: '10.10.30.40', hostname: 'DOCTOR-OPD3', mac: 'D4:5D:64:8B:11:03',
         switchId: 'ksp-sw-opd', switchName: 'Aruba / HPE 2530 24G (KSP-SW-OPD - ตึกผู้ป่วยนอก)',
         switchPort: 'Port 3 (VLAN 30)', wallOutlet: 'OPD-EXAM-03 (ห้องตรวจโรค 3)'
       },
-      { num: 2, xL:  -8.4, xR:  -4.5, doc: 'พญ.ศิรินทิพย์', specCode: 'PC-EXAM-02', ip: '62' },
+      { num: 2, xL:  -8.4, xR:  -4.5, doc: 'นายแพทย์พรพจน์ ย่านสากล', specCode: 'PC-EXAM-02', ip: '62' },
       { 
-        num: 1, xL:  -4.5, xR:  -0.6, doc: 'พญ.ณัชชา สัตยา', specCode: 'PC-EXAM-01', 
+        num: 1, xL:  -4.5, xR:  -0.6, doc: 'แพทย์หญิงณัฐปภัสร์ นวัตชัยศิริกุล', specCode: 'PC-EXAM-01', 
         ip: '10.10.30.43', hostname: 'CASKCAP', mac: 'D4:5D:64:8B:11:01',
         switchId: 'ksp-sw-opd', switchName: 'Aruba / HPE 2530 24G (KSP-SW-OPD - ตึกผู้ป่วยนอก)',
         switchPort: 'Port 1 (VLAN 30)', wallOutlet: 'OPD-EXAM-01 (ห้องตรวจโรค 1)'
