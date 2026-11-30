@@ -608,7 +608,7 @@
         switchPort: 'Port 4 (VLAN 30)', wallOutlet: 'OPD-EXAM-04 (ห้องตรวจโรค 4)'
       },
       { 
-        num: 3, xL: -12.3, xR:  -8.4, doc: 'นายแพทย์ศิวกร พรศิลปกุล, specCode: 'PC-EXAM-03', 
+        num: 3, xL: -12.3, xR:  -8.4, doc: 'นายแพทย์ศิวกร พรศิลปกุล', specCode: 'PC-EXAM-03', 
         ip: '10.10.30.40', hostname: 'DOCTOR-OPD3', mac: 'D4:5D:64:8B:11:03',
         switchId: 'ksp-sw-opd', switchName: 'Aruba / HPE 2530 24G (KSP-SW-OPD - ตึกผู้ป่วยนอก)',
         switchPort: 'Port 3 (VLAN 30)', wallOutlet: 'OPD-EXAM-03 (ห้องตรวจโรค 3)'
