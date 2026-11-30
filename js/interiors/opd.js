@@ -1597,7 +1597,7 @@
     // Build items list for interior panel (Array schema for KSS.app.js)
     const itemsList = [
       ['🚪', 'ห้องตรวจ 1 (CASKCAP: 10.10.30.43 )', opdState.examRooms[0].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-1', opdState.examRooms[0].occupied ? 'busy' : 'free'],
-      ['🚪', 'ห้องตรวจ 2 (พญ.ศิรินทิพย์)', opdState.examRooms[1].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-2', opdState.examRooms[1].occupied ? 'busy' : 'free'],
+      ['🚪', 'ห้องตรวจ 2 ()', opdState.examRooms[1].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-2', opdState.examRooms[1].occupied ? 'busy' : 'free'],
       ['🚪', 'ห้องตรวจ 3 (DOCTOR-OPD3: 10.10.30.40 )', opdState.examRooms[2].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-3', opdState.examRooms[2].occupied ? 'busy' : 'free'],
       ['🚪', 'ห้องตรวจ 4 (DOCTOR4: 10.10.30.38)', opdState.examRooms[3].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-4', opdState.examRooms[3].occupied ? 'busy' : 'free'],
       ['🚪', 'ห้องตรวจ 5 (DOCTOR5: 10.10.30.39 )', opdState.examRooms[4].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-5', opdState.examRooms[4].occupied ? 'busy' : 'free'],
@@ -1624,7 +1624,6 @@
       labels: L,
       size: { w: W, d: D, h: WH },
       title: '🩺 ผังภายใน ตึกผู้ป่วยนอก (OPD & บริหาร)',
-      sub: '',
       items: itemsList,
       cam: { pos: V(0, 34, 34), target: V(0, 1.0, 0) }
     };
