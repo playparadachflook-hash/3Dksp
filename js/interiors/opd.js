@@ -1596,12 +1596,12 @@
 
     // Build items list for interior panel (Array schema for KSS.app.js)
     const itemsList = [
-      ['🚪', 'ห้องตรวจ 1 (CASKCAP: 10.10.30.43 - พญ.ณัชชา)', opdState.examRooms[0].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-1', opdState.examRooms[0].occupied ? 'busy' : 'free'],
+      ['🚪', 'ห้องตรวจ 1 (CASKCAP: 10.10.30.43 )', opdState.examRooms[0].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-1', opdState.examRooms[0].occupied ? 'busy' : 'free'],
       ['🚪', 'ห้องตรวจ 2 (พญ.ศิรินทิพย์)', opdState.examRooms[1].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-2', opdState.examRooms[1].occupied ? 'busy' : 'free'],
-      ['🚪', 'ห้องตรวจ 3 (DOCTOR-OPD3: 10.10.30.40 - นพ.อดิเทพ)', opdState.examRooms[2].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-3', opdState.examRooms[2].occupied ? 'busy' : 'free'],
-      ['🚪', 'ห้องตรวจ 4 (DOCTOR4: 10.10.30.38 - นพ.ธนากร)', opdState.examRooms[3].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-4', opdState.examRooms[3].occupied ? 'busy' : 'free'],
-      ['🚪', 'ห้องตรวจ 5 (DOCTOR5: 10.10.30.39 - นพ.วรวิต)', opdState.examRooms[4].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-5', opdState.examRooms[4].occupied ? 'busy' : 'free'],
-      ['🚪', 'ห้องตรวจ 6 (พญ.ณัฐธิดา)', opdState.examRooms[5].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-6', opdState.examRooms[5].occupied ? 'busy' : 'free'],
+      ['🚪', 'ห้องตรวจ 3 (DOCTOR-OPD3: 10.10.30.40 )', opdState.examRooms[2].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-3', opdState.examRooms[2].occupied ? 'busy' : 'free'],
+      ['🚪', 'ห้องตรวจ 4 (DOCTOR4: 10.10.30.38)', opdState.examRooms[3].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-4', opdState.examRooms[3].occupied ? 'busy' : 'free'],
+      ['🚪', 'ห้องตรวจ 5 (DOCTOR5: 10.10.30.39 )', opdState.examRooms[4].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-5', opdState.examRooms[4].occupied ? 'busy' : 'free'],
+      ['🚪', 'ห้องตรวจ 6 ', opdState.examRooms[5].occupied ? '🔴 กำลังตรวจ' : '🟢 ว่าง', 'opd-exam-6', opdState.examRooms[5].occupied ? 'busy' : 'free'],
       ['🫀', 'ห้องตรวจคลื่นไฟฟ้าหัวใจ (EKG)', opdState.ekgOccupied ? '🔴 กำลังบันทึก' : '🟢 ว่าง', 'opd-ekg', opdState.ekgOccupied ? 'busy' : 'free'],
       ['🖥️', 'ห้องแม่ข่ายคอมพิวเตอร์ (Server & Controllers)', '🟢 ตรวจสอบสถานะ 9/9 เครื่อง (คลิกเพื่อ Login)', 'open-server-dashboard', 'free'],
       ['🖥️', '  • Proxmox Server DELL T440 (10.10.10.251:8006)', '🟢 Node 1 Online', 'server-proxmox-dell', 'free'],
@@ -1624,7 +1624,7 @@
       labels: L,
       size: { w: W, d: D, h: WH },
       title: '🩺 ผังภายใน ตึกผู้ป่วยนอก (OPD & บริหาร)',
-      sub: 'ห้องตรวจ 1–6 (คอมชิดกำแพงขวา), ทางเดินข้างห้อง EKG, จุดคัดกรอง, ความดัน BP, ที่นั่งพักคอย 60 ตัว, ห้องพระ, ห้อง EKG, กลุ่มการพยาบาล, ห้องบริหาร (7 โต๊ะคอม), ห้อง Server, ห้องประชุม, ห้อง IT, พักแพทย์, และห้อง ผอ.',
+      sub: '',
       items: itemsList,
       cam: { pos: V(0, 34, 34), target: V(0, 1.0, 0) }
     };
