@@ -1,7 +1,7 @@
 ﻿[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 [Console]::InputEncoding  = [System.Text.Encoding]::UTF8
+$ErrorActionPreference = "Continue"
 
-$ErrorActionPreference = "Stop"
 $rootDir = Split-Path -Parent $PSScriptRoot
 Set-Location $rootDir
 
@@ -13,7 +13,7 @@ Write-Host ""
 # 1. ตรวจสอบไฟล์ที่แก้ไข
 $status = git status --short
 if (-not $status) {
-    Write-Host "[INFO] ไม่พบไฟล์ที่แก้ไขใหม่ในโฟลเดอร์นี้" -ForegroundColor Yellow
+    Write-Host "[INFO] ไม่พบไฟล์ที่แก้ไขใหม่ในโฟลเดอร์นี้ (จะดำเนินการ Push commit ที่ค้างอยู่ขึ้น GitHub)" -ForegroundColor Yellow
 } else {
     Write-Host "[1/4] รายการไฟล์ที่มีการแก้ไข:" -ForegroundColor Green
     $status | ForEach-Object { Write-Host "   $_" -ForegroundColor White }
@@ -41,6 +41,7 @@ if (Test-Path $pushScript) {
     Write-Host "[WARN] ไม่พบ scripts\push_git.ps1 กำลังสั่ง git push origin main..." -ForegroundColor Yellow
     git push origin main
 }
+git fetch origin 2>$null
 
 # 3. ถามเพื่อ Deploy ขึ้น Server
 Write-Host ""
@@ -51,15 +52,11 @@ if ([string]::IsNullOrWhiteSpace($deployChoice) -or $deployChoice -match "^[Yy]"
         Write-Host "กำลังส่งคำสั่งอัปเดตไปยัง Server..." -ForegroundColor Cyan
         & $sshScript -Command "cd /opt/khoksisuphan-morniter && git fetch origin && git reset --hard origin/main && pm2 restart khoksisuphan-3d"
         Write-Host ""
-        Write-Host "✅ อัพเดทขึ้น GitHub และ Server เสร็จสมบูรณ์!" -ForegroundColor Green
+        Write-Host "อัพเดทขึ้น GitHub และ Server เสร็จสมบูรณ์!" -ForegroundColor Green
     } else {
         Write-Host "[WARN] ไม่พบ scripts\ssh_cmd.ps1 จึงข้ามขั้นตอน Deploy บน Server" -ForegroundColor Yellow
     }
 } else {
     Write-Host ""
-    Write-Host "✅ อัพเดทขึ้น GitHub เรียบร้อยแล้ว!" -ForegroundColor Green
+    Write-Host "อัพเดทขึ้น GitHub เรียบร้อยแล้ว!" -ForegroundColor Green
 }
-
-Write-Host ""
-Write-Host "กด Enter เพื่อปิดหน้าต่างนี้..." -ForegroundColor Gray
-Read-Host | Out-Null
