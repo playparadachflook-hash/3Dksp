@@ -908,19 +908,22 @@
 
     // 3. Line of Median Trees & Bushes (ต้นไม้และพุ่มไม้ตกแต่งเกาะกลาง)
     const numTrees = 7;
-    for (let i = 0; i < numTrees; i++) {
-      const tz = -d * 0.42 + (i * (d * 0.84)) / (numTrees - 1);
-      const tree = M.tree(0.95, i % 4);
-      tree.position.set(0, 0.24, tz);
-      g.add(tree);
+    const xOffsets = w > 8 ? [-w * 0.28, w * 0.28] : [0];
+    xOffsets.forEach((ox, rowIdx) => {
+      for (let i = 0; i < numTrees; i++) {
+        const tz = -d * 0.42 + (i * (d * 0.84)) / (numTrees - 1);
+        const tree = M.tree(0.95, (i + rowIdx) % 4);
+        tree.position.set(ox, 0.24, tz);
+        g.add(tree);
 
-      // Low trimmed hedge between trees
-      if (i < numTrees - 1) {
-        const nextZ = -d * 0.42 + ((i + 1) * (d * 0.84)) / (numTrees - 1);
-        const midZ = (tz + nextZ) / 2;
-        M.box(g, 1.2, 0.45, 2.2, M.mat(0x16a34a, { flatShading: true }), 0, 0.44, midZ);
+        // Low trimmed hedge between trees
+        if (i < numTrees - 1) {
+          const nextZ = -d * 0.42 + ((i + 1) * (d * 0.84)) / (numTrees - 1);
+          const midZ = (tz + nextZ) / 2;
+          M.box(g, 1.2, 0.45, 2.2, M.mat(0x16a34a, { flatShading: true }), ox, 0.44, midZ);
+        }
       }
-    }
+    });
 
     // 4. Streetlight Poles along median (เสาไฟส่องสว่างเกาะกลางถนน)
     const poleMat = M.mat(0x334155, { metalness: 0.5 });
